@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rotator Admin</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+<style>
+:root { --sidebar-width: 240px; }
+body { background: #0f0f13; color: #e0e0e0; }
+.sidebar {
+  position: fixed; top: 0; left: 0; bottom: 0; width: var(--sidebar-width);
+  background: #16161d; border-right: 1px solid #252530; z-index: 100;
+  display: flex; flex-direction: column;
+}
+.sidebar-brand {
+  padding: 1.25rem 1.25rem; font-size: 1.1rem; font-weight: 700;
+  border-bottom: 1px solid #252530; letter-spacing: -0.02em;
+}
+.sidebar-nav { padding: 0.75rem 0; flex: 1; }
+.sidebar-nav .nav-link {
+  padding: 0.6rem 1.25rem; color: #8a8a9a; display: flex; align-items: center; gap: 0.75rem;
+  border-left: 3px solid transparent; font-size: 0.9rem; transition: all 0.15s;
+}
+.sidebar-nav .nav-link:hover { color: #e0e0e0; background: #1c1c26; }
+.sidebar-nav .nav-link.active { color: #fff; background: #1e1e2d; border-left-color: #6366f1; }
+.sidebar-nav .nav-link i { font-size: 1.15rem; width: 1.25rem; text-align: center; }
+.main-content { margin-left: var(--sidebar-width); padding: 1.5rem 2rem; min-height: 100vh; }
+.stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
+.stat-card {
+  background: #16161d; border: 1px solid #252530; border-radius: 0.75rem;
+  padding: 1.25rem; position: relative; overflow: hidden;
+}
+.stat-card .label { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: #6b6b80; margin-bottom: 0.25rem; }
+.stat-card .value { font-size: 1.75rem; font-weight: 700; }
+.stat-card .icon { position: absolute; right: 1rem; top: 50%; transform: translateY(-50%); font-size: 2rem; opacity: 0.08; }
+.toolbar { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; margin-bottom: 1rem; }
+.toolbar .search-box { position: relative; flex: 1; min-width: 200px; max-width: 320px; }
+.toolbar .search-box input { padding-left: 2.25rem; background: #16161d; border-color: #252530; color: #e0e0e0; }
+.toolbar .search-box input:focus { border-color: #6366f1; box-shadow: none; }
+.toolbar .search-box i { position: absolute; left: 0.75rem; top: 50%; transform: translateY(-50%); color: #6b6b80; }
+.toolbar .btn { font-size: 0.85rem; }
+.toolbar .btn-outline-secondary { border-color: #252530; color: #8a8a9a; }
+.toolbar .btn-outline-secondary:hover { background: #252530; color: #e0e0e0; }
+.table-container { background: #16161d; border: 1px solid #252530; border-radius: 0.75rem; overflow: hidden; }
+.table { margin-bottom: 0; color: #e0e0e0; }
+.table th { background: #1a1a24; border-bottom: 1px solid #252530; color: #8a8a9a; font-weight: 600; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.03em; padding: 0.75rem 1rem; }
+.table td { padding: 0.65rem 1rem; border-bottom: 1px solid #1e1e2d; vertical-align: middle; font-size: 0.9rem; }
+.table tr:hover { background: #1a1a24; }
+.table tr:last-child td { border-bottom: none; }
+.table .value-cell { max-width: 400px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: 'SF Mono', 'Fira Code', monospace; font-size: 0.85rem; }
+.form-check-input:checked { background-color: #6366f1; border-color: #6366f1; }
+.form-check-input:focus { border-color: #6366f1; box-shadow: 0 0 0 0.15rem rgba(99,102,241,0.2); }
+.badge-active { background: #065f46; color: #6ee7b7; }
+.badge-inactive { background: #5c1a1a; color: #fca5a5; }
+.pagination-info { padding: 0.75rem 1rem; background: #1a1a24; border-top: 1px solid #252530; display: flex; justify-content: space-between; align-items: center; }
+.pagination-info .info-text { font-size: 0.85rem; color: #6b6b80; }
+.pagination { margin-bottom: 0; }
+.page-link { background: #16161d; border-color: #252530; color: #8a8a9a; padding: 0.35rem 0.65rem; font-size: 0.85rem; }
+.page-link:hover { background: #252530; color: #e0e0e0; }
+.page-item.active .page-link { background: #6366f1; border-color: #6366f1; color: #fff; }
+.modal-content { background: #16161d; border: 1px solid #252530; }
+.modal-header { border-bottom: 1px solid #252530; }
+.modal-footer { border-top: 1px solid #252530; }
+.modal .form-control, .modal .form-select { background: #1a1a24; border-color: #252530; color: #e0e0e0; }
+.modal .form-control:focus, .modal .form-select:focus { border-color: #6366f1; box-shadow: 0 0 0 0.15rem rgba(99,102,241,0.15); }
+.toast-container { position: fixed; bottom: 1.5rem; right: 1.5rem; z-index: 9999; }
+.toast { background: #1a1a24; border: 1px solid #252530; }
+.empty-state { padding: 3rem; text-align: center; color: #6b6b80; }
+.empty-state i { font-size: 3rem; margin-bottom: 1rem; display: block; }
+.bulk-bar { display: none; padding: 0.5rem 1rem; background: #1e1e2d; border-bottom: 1px solid #252530; align-items: center; gap: 0.75rem; font-size: 0.85rem; }
+.bulk-bar.show { display: flex; }
+.login-overlay {
+  position: fixed; inset: 0; background: #0f0f13; z-index: 99999;
+  display: flex; align-items: center; justify-content: center;
+}
+.login-card { background: #16161d; border: 1px solid #252530; border-radius: 1rem; padding: 2.5rem; width: 100%; max-width: 400px; }
+.login-card h3 { margin-bottom: 0.5rem; }
+.login-card p { color: #6b6b80; font-size: 0.9rem; margin-bottom: 1.5rem; }
+.tab-content { display: none; }
+.tab-content.active { display: block; }
+.action-btn { padding: 0.2rem 0.45rem; font-size: 0.8rem; background: none; border: 1px solid #252530; border-radius: 0.35rem; color: #8a8a9a; }
+.action-btn:hover { background: #252530; color: #e0e0e0; }
+.action-btn.danger:hover { border-color: #7f1d1d; color: #fca5a5; background: #2d0a0a; }
+.rotator-select { background: #16161d; border: 1px solid #252530; color: #e0e0e0; border-radius: 0.5rem; padding: 0.35rem 0.75rem; font-size: 0.85rem; }
+.rotator-select:focus { border-color: #6366f1; outline: none; }
+input.rotator-select::-webkit-inner-spin-button { opacity: 0.5; }
+@media (max-width: 768px) {
+  .sidebar { width: 60px; }
+  .sidebar-brand span { display: none; }
+  .sidebar-nav .nav-link span { display: none; }
+  .main-content { margin-left: 60px; padding: 1rem; }
+  .stats-grid { grid-template-columns: repeat(2, 1fr); }
+  .toolbar { flex-direction: column; align-items: stretch; }
+  .toolbar .search-box { max-width: none; }
+  .table .value-cell { max-width: 150px; }
+}
+</style>
+</head>
+<body>
+
+<div class="login-overlay" id="loginOverlay">
+  <div class="login-card">
+    <h3><i class="bi bi-shield-lock me-2"></i>Rotator Admin</h3>
+    <p>Enter your API key to access the management panel.</p>
+    <div class="mb-3">
+      <input type="password" class="form-control" id="loginKey" placeholder="API Key"
+             onkeydown="if(event.key==='Enter')doLogin()">
+    </div>
+    <button class="btn btn-primary w-100" onclick="doLogin()">
+      <i class="bi bi-box-arrow-in-right me-2"></i>Login
+    </button>
+    <div class="mt-2 text-danger small" id="loginError" style="display:none"></div>
+  </div>
+</div>
+
+<div id="app" style="display:none">
+  <nav class="sidebar">
+    <div class="sidebar-brand">
+      <i class="bi bi-arrow-repeat me-2"></i><span>Rotator</span>
+    </div>
+    <div class="sidebar-nav">
+      <a class="nav-link active" href="#" data-tab="dashboard" onclick="switchTab('dashboard')">
+        <i class="bi bi-speedometer2"></i><span>Dashboard</span>
+      </a>
+      <a class="nav-link" href="#" data-tab="proxies" onclick="switchTab('proxies')">
+        <i class="bi bi-diagram-3"></i><span>Proxies</span>
+      </a>
+      <a class="nav-link" href="#" data-tab="accounts" onclick="switchTab('accounts')">
+        <i class="bi bi-wallet2"></i><span>Accounts</span>
+      </a>
+    </div>
+    <div style="padding:1rem 1.25rem;border-top:1px solid #252530;font-size:0.8rem;color:#6b6b80">
+      <div class="d-flex align-items-center justify-content-between">
+        <span>Rotator ID</span>
+        <input type="number" class="rotator-select" id="rotatorId" min="1" value="1"
+               onchange="onRotatorChange()" style="width:80px;text-align:center">
+      </div>
+      <div class="mt-2">
+        <button class="btn btn-sm btn-outline-secondary w-100" onclick="doLogout()">
+          <i class="bi bi-box-arrow-left me-1"></i>Logout
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <div class="main-content">
+    <div id="tab-dashboard" class="tab-content active">
+      <h5 class="mb-3"><i class="bi bi-speedometer2 me-2"></i>Dashboard</h5>
+      <div class="stats-grid" id="dashStats"></div>
+      <div class="row g-3">
+        <div class="col-md-6">
+          <div class="table-container p-3">
+            <h6 class="mb-3"><i class="bi bi-diagram-3 me-2"></i>Proxies</h6>
+            <div id="dashProxyTable"><div class="empty-state"><i class="bi bi-inbox"></i>No data</div></div>
+          </div>
+        </div>
+        <div class="col-md-6">
+          <div class="table-container p-3">
+            <h6 class="mb-3"><i class="bi bi-wallet2 me-2"></i>Accounts</h6>
+            <div id="dashAccountsTable"><div class="empty-state"><i class="bi bi-inbox"></i>No data</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="tab-proxies" class="tab-content">
+      <h5 class="mb-3"><i class="bi bi-diagram-3 me-2"></i>Proxies</h5>
+      <div class="toolbar" id="proxyToolbar">
+        <div class="search-box">
+          <i class="bi bi-search"></i>
+          <input type="text" class="form-control" placeholder="Search proxies..." id="proxySearch"
+                 oninput="debounceSearch('proxy')">
+        </div>
+        <select class="form-select" style="width:auto;background:#16161d;border-color:#252530;color:#e0e0e0;font-size:0.85rem" id="proxyStatusFilter" onchange="loadProxies()">
+          <option value="all">All</option>
+          <option value="active">Active</option>
+          <option value="inactive">Inactive</option>
+        </select>
+        <button class="btn btn-primary" onclick="showAddModal('proxy')"><i class="bi bi-plus-lg me-1"></i>Add</button>
+        <button class="btn btn-outline-secondary" onclick="showBulkAddModal('proxy')"><i class="bi bi-file-earmark-plus me-1"></i>Bulk Add</button>
+        <button class="btn btn-outline-secondary" onclick="loadFromFile('proxy')"><i class="bi bi-cloud-download me-1"></i>Import .txt</button>
+        <button class="btn btn-outline-danger ms-auto" onclick="deleteAll('proxy')"><i class="bi bi-trash3 me-1"></i>Delete All</button>
+      </div>
+      <div class="bulk-bar" id="proxyBulkBar">
+        <span id="proxySelectedCount">0 selected</span>
+        <button class="btn btn-sm btn-success" onclick="bulkStatus('proxy','active')"><i class="bi bi-check-circle me-1"></i>Activate</button>
+        <button class="btn btn-sm btn-warning" onclick="bulkStatus('proxy','inactive')"><i class="bi bi-pause-circle me-1"></i>Deactivate</button>
+        <button class="btn btn-sm btn-danger" onclick="bulkDelete('proxy')"><i class="bi bi-trash me-1"></i>Delete</button>
+        <button class="btn btn-sm btn-outline-secondary ms-auto" onclick="clearSelection('proxy')">Clear</button>
+      </div>
+      <div class="table-container" id="proxyTableContainer">
+        <div class="empty-state"><i class="bi bi-inbox"></i>Loading...</div>
+      </div>
+    </div>
+
+    <div id="tab-accounts" class="tab-content">
+      <h5 class="mb-3"><i class="bi bi-wallet2 me-2"></i>Accounts</h5>
+      <div class="toolbar" id="accountsToolbar">
+        <div class="search-box">
+          <i class="bi bi-search"></i>
+          <input type="text" class="form-control" placeholder="Search accounts..." id="accountsSearch"
+                 oninput="debounceSearch('accounts')">
+        </div>
+        <select class="form-select" style="width:auto;background:#16161d;border-color:#252530;color:#e0e0e0;font-size:0.85rem" id="accountsStatusFilter" onchange="loadAccounts()">
+          <option value="all">All</option>
+          <option value="active">Active</option>
+          <option value="inactive">Inactive</option>
+        </select>
+        <button class="btn btn-primary" onclick="showAddModal('accounts')"><i class="bi bi-plus-lg me-1"></i>Add</button>
+        <button class="btn btn-outline-secondary" onclick="showBulkAddModal('accounts')"><i class="bi bi-file-earmark-plus me-1"></i>Bulk Add</button>
+        <button class="btn btn-outline-secondary" onclick="loadFromFile('accounts')"><i class="bi bi-cloud-download me-1"></i>Import .txt</button>
+        <button class="btn btn-outline-danger ms-auto" onclick="deleteAll('accounts')"><i class="bi bi-trash3 me-1"></i>Delete All</button>
+      </div>
+      <div class="bulk-bar" id="accountsBulkBar">
+        <span id="accountsSelectedCount">0 selected</span>
+        <button class="btn btn-sm btn-success" onclick="bulkStatus('accounts','active')"><i class="bi bi-check-circle me-1"></i>Activate</button>
+        <button class="btn btn-sm btn-warning" onclick="bulkStatus('accounts','inactive')"><i class="bi bi-pause-circle me-1"></i>Deactivate</button>
+        <button class="btn btn-sm btn-danger" onclick="bulkDelete('accounts')"><i class="bi bi-trash me-1"></i>Delete</button>
+        <button class="btn btn-sm btn-outline-secondary ms-auto" onclick="clearSelection('accounts')">Clear</button>
+      </div>
+      <div class="table-container" id="accountsTableContainer">
+        <div class="empty-state"><i class="bi bi-inbox"></i>Loading...</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<div class="modal fade" id="addModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header"><h6 class="mb-0" id="addModalTitle">Add</h6><button class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body">
+        <div class="mb-3">
+          <label class="form-label" id="addModalLabel">Value</label>
+          <input type="text" class="form-control" id="addValue" onkeydown="if(event.key==='Enter')confirmAdd()">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button class="btn btn-primary" onclick="confirmAdd()"><i class="bi bi-plus-lg me-1"></i>Add</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="bulkAddModal" tabindex="-1">
+  <div class="modal-dialog modal-lg modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header"><h6 class="mb-0" id="bulkAddTitle">Bulk Add</h6><button class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body">
+        <div class="mb-3">
+          <label class="form-label" id="bulkAddLabel">Enter values (one per line)</label>
+          <textarea class="form-control" id="bulkValues" rows="10" style="font-family:monospace;font-size:0.85rem"></textarea>
+        </div>
+        <div>
+          <label class="form-label small text-secondary">Or upload a .txt file</label>
+          <input type="file" class="form-control" id="bulkFile" accept=".txt">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button class="btn btn-primary" onclick="confirmBulkAdd()"><i class="bi bi-plus-lg me-1"></i>Add All</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="editModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header"><h6 class="mb-0" id="editModalTitle">Edit</h6><button class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body">
+        <div class="mb-3">
+          <label class="form-label" id="editModalLabel">New Value</label>
+          <input type="text" class="form-control" id="editValue" onkeydown="if(event.key==='Enter')confirmEdit()">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button class="btn btn-primary" onclick="confirmEdit()"><i class="bi bi-check-lg me-1"></i>Save</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+const state = {
+  apiKey: localStorage.getItem('rotator_api_key') || '',
+  currentTab: 'dashboard',
+  rotatorId: parseInt(localStorage.getItem('rotator_id')) || 1,
+  proxy: { page: 1, search: '', status: 'all', selected: new Set() },
+  accounts: { page: 1, search: '', status: 'all', selected: new Set() },
+  _addType: '',
+  _editData: null,
+  _toastId: 0,
+  _searchTimers: {},
+};
+
+function escHtml(s) {
+  const d = document.createElement('div');
+  d.textContent = s;
+  return d.innerHTML.replace(/'/g, '&#39;');
+}
+function uriVal(v) { return encodeURIComponent(v); }
+function fromUri(v) { return decodeURIComponent(v); }
+
+function fmtTime(ts) {
+  if (!ts || ts === 0) return '—';
+  const d = new Date(ts * 1000);
+  return d.toLocaleDateString() + ' ' + d.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+}
+
+async function api(method, path, body) {
+  const opts = { method, headers: {} };
+  opts.headers['x-api-key'] = state.apiKey;
+  if (body) {
+    opts.headers['Content-Type'] = 'application/json';
+    opts.body = JSON.stringify(body);
+  }
+  const r = await fetch(path, opts);
+  if (r.status === 403) {
+    localStorage.removeItem('rotator_api_key');
+    showLogin();
+    throw new Error('Session expired');
+  }
+  const data = await r.json();
+  if (!r.ok) throw new Error(data.detail || 'Request failed');
+  return data;
+}
+
+function showToast(msg, type='success') {
+  const id = ++state._toastId;
+  const icons = { success: 'bi-check-circle-fill', error: 'bi-x-circle-fill', warning: 'bi-exclamation-triangle-fill', info: 'bi-info-circle-fill' };
+  const el = document.createElement('div');
+  el.className = 'toast align-items-center border-0';
+  el.id = 't'+id;
+  el.innerHTML = `<div class="d-flex"><div class="toast-body"><i class="bi ${icons[type]||icons.info} me-2"></i>${escHtml(msg)}</div><button class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button></div>`;
+  document.getElementById('toastContainer').appendChild(el);
+  const t = bootstrap.Toast.getOrCreateInstance(el, {delay:type==='error'?6000:3500});
+  t.show();
+  el.addEventListener('hidden.bs.toast', () => el.remove());
+}
+
+function showLogin() {
+  document.getElementById('loginOverlay').style.display = 'flex';
+  document.getElementById('app').style.display = 'none';
+  document.getElementById('loginKey').value = '';
+  document.getElementById('loginKey').focus();
+}
+
+function doLogin() {
+  const key = document.getElementById('loginKey').value.trim();
+  if (!key) return;
+  state.apiKey = key;
+  api('GET', '/admin/api/proxy/list?rotator=1&page=1&page_size=1')
+    .then(() => {
+      localStorage.setItem('rotator_api_key', key);
+      document.getElementById('loginOverlay').style.display = 'none';
+      document.getElementById('app').style.display = 'block';
+      initApp();
+    })
+    .catch(e => {
+      document.getElementById('loginError').textContent = e.message === 'Failed to fetch' ? 'Cannot connect to server' : e.message;
+      document.getElementById('loginError').style.display = 'block';
+    });
+}
+
+function doLogout() {
+  localStorage.removeItem('rotator_api_key');
+  state.apiKey = '';
+  showLogin();
+}
+
+function switchTab(tab) {
+  state.currentTab = tab;
+  document.querySelectorAll('.sidebar-nav .nav-link').forEach(a => a.classList.remove('active'));
+  document.querySelector(`.sidebar-nav .nav-link[data-tab="${tab}"]`)?.classList.add('active');
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+  document.getElementById('tab-'+tab).classList.add('active');
+  if (tab === 'dashboard') loadDashboard();
+  else if (tab === 'proxies') loadProxies();
+  else if (tab === 'accounts') loadAccounts();
+}
+
+async function onRotatorChange() {
+  state.rotatorId = parseInt(document.getElementById('rotatorId').value);
+  localStorage.setItem('rotator_id', state.rotatorId);
+  if (state.currentTab === 'dashboard') loadDashboard();
+  else if (state.currentTab === 'proxies') loadProxies();
+  else if (state.currentTab === 'accounts') loadAccounts();
+}
+
+async function initApp() {
+  loadDashboard();
+}
+
+async function loadDashboard() {
+  const rid = state.rotatorId;
+  try {
+    const [ps, ms] = await Promise.all([
+      api('GET', `/admin/api/proxy/stats?rotator=${rid}`),
+      api('GET', `/admin/api/accounts/stats?rotator=${rid}`),
+    ]);
+    document.getElementById('dashStats').innerHTML = `
+      <div class="stat-card"><div class="label">Proxy Total</div><div class="value" style="color:#818cf8">${ps.total}</div><div class="icon"><i class="bi bi-diagram-3"></i></div></div>
+      <div class="stat-card"><div class="label">Proxy Active</div><div class="value" style="color:#34d399">${ps.active}</div><div class="icon"><i class="bi bi-check-circle"></i></div></div>
+      <div class="stat-card"><div class="label">Accounts Total</div><div class="value" style="color:#818cf8">${ms.total}</div><div class="icon"><i class="bi bi-wallet2"></i></div></div>
+      <div class="stat-card"><div class="label">Accounts Active</div><div class="value" style="color:#34d399">${ms.active}</div><div class="icon"><i class="bi bi-check-circle"></i></div></div>
+    `;
+    const [px, mx] = await Promise.all([
+      api('GET', `/admin/api/proxy/list?rotator=${rid}&page=1&page_size=5`),
+      api('GET', `/admin/api/accounts/list?rotator=${rid}&page=1&page_size=5`),
+    ]);
+    document.getElementById('dashProxyTable').innerHTML = px.items.length
+      ? `<table class="table table-sm"><thead><tr><th>Proxy</th><th>Status</th><th>Last Used</th></tr></thead><tbody>${
+          px.items.map(i => `<tr><td class="value-cell">${escHtml(i.value)}</td><td><span class="badge ${i.status==='active'?'badge-active':'badge-inactive'}">${i.status}</span></td><td style="font-size:0.8rem;color:#6b6b80">${fmtTime(i.last_used)}</td></tr>`).join('')
+        }</tbody></table>`
+      : '<div class="empty-state"><i class="bi bi-inbox"></i>No proxies</div>';
+    document.getElementById('dashAccountsTable').innerHTML = mx.items.length
+      ? `<table class="table table-sm"><thead><tr><th>Account</th><th>Status</th><th>Last Used</th></tr></thead><tbody>${
+          mx.items.map(i => `<tr><td class="value-cell">${escHtml(i.value)}</td><td><span class="badge ${i.status==='active'?'badge-active':'badge-inactive'}">${i.status}</span></td><td style="font-size:0.8rem;color:#6b6b80">${fmtTime(i.last_used)}</td></tr>`).join('')
+        }</tbody></table>`
+      : '<div class="empty-state"><i class="bi bi-inbox"></i>No accounts</div>';
+  } catch(e) { showToast(e.message, 'error'); }
+}
+
+async function loadProxies() {
+  const s = state.proxy;
+  s.search = document.getElementById('proxySearch').value;
+  s.status = document.getElementById('proxyStatusFilter').value;
+  s.selected = new Set();
+  updateBulkBar('proxy');
+  await loadList('proxy', s);
+}
+
+async function loadAccounts() {
+  const s = state.accounts;
+  s.search = document.getElementById('accountsSearch').value;
+  s.status = document.getElementById('accountsStatusFilter').value;
+  s.selected = new Set();
+  updateBulkBar('accounts');
+  await loadList('accounts', s);
+}
+
+async function loadList(type, s) {
+  const rid = state.rotatorId;
+  const container = document.getElementById(type+'TableContainer');
+  container.innerHTML = '<div class="empty-state"><i class="bi bi-arrow-repeat"></i>Loading...</div>';
+  try {
+    const data = await api('GET', `/admin/api/${type}/list?rotator=${rid}&page=${s.page}&page_size=50&search=${encodeURIComponent(s.search)}&status=${s.status}`);
+    if (data.items.length === 0) {
+      container.innerHTML = '<div class="empty-state"><i class="bi bi-inbox"></i>No items found</div>';
+      return;
+    }
+    const start = (s.page - 1) * 50 + 1;
+    container.innerHTML = `<table class="table table-hover"><thead><tr>
+      <th style="width:36px"><input type="checkbox" class="form-check-input" onchange="toggleSelectAll('${type}',this.checked)"></th>
+      <th style="width:50px">#</th>
+      <th>Value</th>
+      <th style="width:100px">Status</th>
+      <th style="width:150px">Last Used</th>
+      <th style="width:100px">Actions</th>
+    </tr></thead><tbody>${
+      data.items.map((item, i) => `<tr>
+        <td><input type="checkbox" class="form-check-input row-check-${type}" value="${uriVal(item.value)}" data-type="${type}" onchange="onRowSelect('${type}')"></td>
+        <td style="color:#6b6b80">${start + i}</td>
+        <td class="value-cell" title="${escHtml(item.value)}">${escHtml(item.value)}</td>
+        <td><span class="badge ${item.status==='active'?'badge-active':'badge-inactive'}" style="cursor:pointer" onclick="toggleItemStatus('${type}','${uriVal(item.value)}','${item.status}')">${item.status}</span></td>
+        <td style="font-size:0.8rem;color:#6b6b80">${fmtTime(item.last_used)}</td>
+        <td>
+          <button class="action-btn me-1" onclick="showEditModal('${type}','${uriVal(item.value)}')" title="Edit"><i class="bi bi-pencil"></i></button>
+          <button class="action-btn danger" onclick="confirmDelete('${type}','${uriVal(item.value)}')" title="Delete"><i class="bi bi-trash"></i></button>
+        </td>
+      </tr>`).join('')
+    }</tbody></table>
+    <div class="pagination-info">
+      <span class="info-text">${data.total} total</span>
+      ${data.pages > 1 ? renderPagination(type, s.page, data.pages) : ''}
+    </div>`;
+  } catch(e) {
+    container.innerHTML = `<div class="empty-state"><i class="bi bi-exclamation-triangle"></i>${escHtml(e.message)}</div>`;
+  }
+}
+
+function renderPagination(type, current, total) {
+  let html = '<ul class="pagination pagination-sm">';
+  if (current > 1) html += `<li class="page-item"><a class="page-link" href="#" onclick="goToPage('${type}',${current-1})"><i class="bi bi-chevron-left"></i></a></li>`;
+  const start = Math.max(1, current - 2);
+  const end = Math.min(total, current + 2);
+  if (start > 1) html += `<li class="page-item"><a class="page-link" href="#" onclick="goToPage('${type}',1)">1</a></li>${start>2?'<li class="page-item disabled"><a class="page-link">...</a></li>':''}`;
+  for (let i = start; i <= end; i++) html += `<li class="page-item${i===current?' active':''}"><a class="page-link" href="#" onclick="goToPage('${type}',${i})">${i}</a></li>`;
+  if (end < total) html += `${end<total-1?'<li class="page-item disabled"><a class="page-link">...</a></li>':''}<li class="page-item"><a class="page-link" href="#" onclick="goToPage('${type}',${total})">${total}</a></li>`;
+  if (current < total) html += `<li class="page-item"><a class="page-link" href="#" onclick="goToPage('${type}',${current+1})"><i class="bi bi-chevron-right"></i></a></li>`;
+  return html + '</ul>';
+}
+
+function goToPage(type, page) {
+  state[type].page = page;
+  if (type === 'proxy') loadProxies();
+  else loadAccounts();
+}
+
+function debounceSearch(type) {
+  clearTimeout(state._searchTimers[type]);
+  state._searchTimers[type] = setTimeout(() => {
+    state[type].page = 1;
+    if (type === 'proxy') loadProxies();
+    else loadAccounts();
+  }, 300);
+}
+
+function onRowSelect(type) {
+  const s = state[type];
+  s.selected = new Set();
+  document.querySelectorAll(`.row-check-${type}:checked`).forEach(cb => s.selected.add(fromUri(cb.value)));
+  updateBulkBar(type);
+}
+
+function toggleSelectAll(type, checked) {
+  document.querySelectorAll(`.row-check-${type}`).forEach(cb => cb.checked = checked);
+  onRowSelect(type);
+}
+
+function updateBulkBar(type) {
+  const count = state[type].selected.size;
+  const bar = document.getElementById(type+'BulkBar');
+  document.getElementById(type+'SelectedCount').textContent = count + ' selected';
+  bar.classList.toggle('show', count > 0);
+}
+
+function clearSelection(type) {
+  state[type].selected = new Set();
+  document.querySelectorAll(`.row-check-${type}`).forEach(cb => cb.checked = false);
+  updateBulkBar(type);
+}
+
+function showAddModal(type) {
+  state._addType = type;
+  document.getElementById('addModalTitle').textContent = 'Add ' + (type === 'proxy' ? 'Proxy' : 'Account');
+  document.getElementById('addModalLabel').textContent = (type === 'proxy' ? 'Proxy' : 'Account') + ' Value';
+  document.getElementById('addValue').value = '';
+  bootstrap.Modal.getOrCreateInstance(document.getElementById('addModal')).show();
+  setTimeout(() => document.getElementById('addValue').focus(), 300);
+}
+
+async function confirmAdd() {
+  const type = state._addType;
+  const value = document.getElementById('addValue').value.trim();
+  if (!value) return showToast('Please enter a value', 'warning');
+  try {
+    await api('POST', `/admin/api/${type}/add`, { rotator: state.rotatorId, value });
+    showToast('Added successfully');
+    bootstrap.Modal.getInstance(document.getElementById('addModal')).hide();
+    if (type === 'proxy') loadProxies();
+    else loadAccounts();
+    if (state.currentTab === 'dashboard') loadDashboard();
+  } catch(e) { showToast(e.message, 'error'); }
+}
+
+function showBulkAddModal(type) {
+  state._addType = type;
+  document.getElementById('bulkAddTitle').textContent = 'Bulk Add ' + (type === 'proxy' ? 'Proxies' : 'Accounts');
+  document.getElementById('bulkAddLabel').textContent = 'Enter ' + (type === 'proxy' ? 'proxies' : 'accounts') + ' (one per line)';
+  document.getElementById('bulkValues').value = '';
+  document.getElementById('bulkFile').value = '';
+  bootstrap.Modal.getOrCreateInstance(document.getElementById('bulkAddModal')).show();
+  setTimeout(() => document.getElementById('bulkValues').focus(), 300);
+}
+
+async function confirmBulkAdd() {
+  const type = state._addType;
+  const text = document.getElementById('bulkValues').value.trim();
+  if (!text) return showToast('Please enter at least one value', 'warning');
+  const values = text.split('\n').map(l => l.trim()).filter(l => l && !l.startsWith('#'));
+  if (!values.length) return showToast('No valid values found', 'warning');
+  try {
+    const r = await api('POST', `/admin/api/${type}/bulk-add`, { rotator: state.rotatorId, values });
+    showToast(`Added ${r.added} item(s)${r.skipped ? `, ${r.skipped} skipped` : ''}`);
+    bootstrap.Modal.getInstance(document.getElementById('bulkAddModal')).hide();
+    if (type === 'proxy') loadProxies();
+    else loadAccounts();
+    if (state.currentTab === 'dashboard') loadDashboard();
+  } catch(e) { showToast(e.message, 'error'); }
+}
+
+function showEditModal(type, value) {
+  value = fromUri(value);
+  state._editData = { type, value };
+  document.getElementById('editModalTitle').textContent = 'Edit ' + (type === 'proxy' ? 'Proxy' : 'Account');
+  document.getElementById('editModalLabel').textContent = 'New Value';
+  document.getElementById('editValue').value = value;
+  bootstrap.Modal.getOrCreateInstance(document.getElementById('editModal')).show();
+  setTimeout(() => document.getElementById('editValue').focus(), 300);
+}
+
+async function confirmEdit() {
+  const { type, value: oldValue } = state._editData;
+  const newValue = document.getElementById('editValue').value.trim();
+  if (!newValue) return showToast('Please enter a value', 'warning');
+  try {
+    await api('PUT', `/admin/api/${type}/update`, { rotator: state.rotatorId, old_value: oldValue, new_value: newValue });
+    showToast('Updated successfully');
+    bootstrap.Modal.getInstance(document.getElementById('editModal')).hide();
+    if (type === 'proxy') loadProxies();
+    else loadAccounts();
+    if (state.currentTab === 'dashboard') loadDashboard();
+  } catch(e) { showToast(e.message, 'error'); }
+}
+
+async function confirmDelete(type, value) {
+  value = fromUri(value);
+  if (!confirm('Delete this item?')) return;
+  try {
+    await api('DELETE', `/admin/api/${type}/delete`, { rotator: state.rotatorId, value });
+    showToast('Deleted successfully');
+    if (type === 'proxy') loadProxies();
+    else loadAccounts();
+    if (state.currentTab === 'dashboard') loadDashboard();
+  } catch(e) { showToast(e.message, 'error'); }
+}
+
+async function toggleItemStatus(type, value, currentStatus) {
+  value = fromUri(value);
+  const newStatus = currentStatus === 'active' ? 'inactive' : 'active';
+  try {
+    await api('POST', `/admin/api/${type}/bulk-status`, { rotator: state.rotatorId, values: [value], status: newStatus });
+    if (type === 'proxy') loadProxies();
+    else loadAccounts();
+    if (state.currentTab === 'dashboard') loadDashboard();
+  } catch(e) { showToast(e.message, 'error'); }
+}
+
+async function bulkStatus(type, status) {
+  const values = [...state[type].selected];
+  if (!values.length) return;
+  try {
+    const r = await api('POST', `/admin/api/${type}/bulk-status`, { rotator: state.rotatorId, values, status });
+    showToast(`Updated ${r.updated} item(s) to ${status}`);
+    clearSelection(type);
+    if (type === 'proxy') loadProxies();
+    else loadAccounts();
+    if (state.currentTab === 'dashboard') loadDashboard();
+  } catch(e) { showToast(e.message, 'error'); }
+}
+
+async function bulkDelete(type) {
+  const values = [...state[type].selected];
+  if (!values.length) return;
+  if (!confirm(`Delete ${values.length} item(s)?`)) return;
+  try {
+    const r = await api('POST', `/admin/api/${type}/bulk-delete`, { rotator: state.rotatorId, values });
+    showToast(`Deleted ${r.deleted} item(s)`);
+    clearSelection(type);
+    if (type === 'proxy') loadProxies();
+    else loadAccounts();
+    if (state.currentTab === 'dashboard') loadDashboard();
+  } catch(e) { showToast(e.message, 'error'); }
+}
+
+async function loadFromFile(type) {
+  try {
+    const r = await api('POST', `/admin/api/${type}/load`, { rotator: state.rotatorId });
+    showToast(`Imported from .txt file. Total: ${r.stats.total}, Active: ${r.stats.active}`);
+    if (type === 'proxy') loadProxies();
+    else loadAccounts();
+    if (state.currentTab === 'dashboard') loadDashboard();
+  } catch(e) { showToast(e.message, 'error'); }
+}
+
+async function deleteAll(type) {
+  const label = type === 'proxy' ? 'proxies' : 'accounts';
+  if (!confirm(`Delete ALL ${label} for rotator ${state.rotatorId}? This cannot be undone.`)) return;
+  try {
+    const r = await api('POST', `/admin/api/${type}/delete-all`, { rotator: state.rotatorId });
+    showToast(`Deleted ${r.deleted} ${label}`);
+    if (type === 'proxy') loadProxies();
+    else loadAccounts();
+    if (state.currentTab === 'dashboard') loadDashboard();
+  } catch(e) { showToast(e.message, 'error'); }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('bulkFile').addEventListener('change', async function() {
+    if (!this.files[0]) return;
+    try {
+      document.getElementById('bulkValues').value = await this.files[0].text();
+    } catch(e) { showToast('Failed to read file', 'error'); }
+  });
+  if (state.apiKey) {
+  api('GET', '/admin/api/proxy/list?rotator=1&page=1&page_size=1')
+      .then(() => {
+        document.getElementById('loginOverlay').style.display = 'none';
+        document.getElementById('app').style.display = 'block';
+        initApp();
+      })
+      .catch(() => showLogin());
+  } else {
+    showLogin();
+  }
+});
+</script>
+</body>
+</html>
